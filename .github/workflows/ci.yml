@@ -1,0 +1,101 @@
+# Lint + testes do backend em SQLite e PostgreSQL.
+#
+# Por decisão do projeto, este workflow NÃO roda automaticamente: só por disparo manual
+# (aba Actions → CI → Run workflow). Para ligar em push/PR, descomente os gatilhos abaixo.
+name: CI
+
+on:
+  workflow_dispatch:
+  # push:
+  #   branches: [main]
+  # pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+env:
+  UV_VERSION: "0.8.0" # mesma versão do Dockerfile
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Instalar dependências
+        run: uv sync --frozen
+
+      - name: ruff check
+        run: uv run ruff check src tests migrations
+
+      - name: ruff format --check
+        run: uv run ruff format --check src tests migrations
+
+  test:
+    name: Testes (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
+
+    services:
+      # Sobe nos dois casos (services não aceitam condição); o job SQLite só não usa.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: vigiafogo_test
+          POSTGRES_USER: vigiafogo
+          POSTGRES_PASSWORD: vigiafogo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vigiafogo -d vigiafogo_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+
+    env:
+      ENVIRONMENT: test
+      JWT_SECRET: ci-secret-with-at-least-32-characters!!
+      # Vazio = conftest usa SQLite temporário.
+      DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgresql+psycopg://vigiafogo:vigiafogo@localhost:5432/vigiafogo_test' || '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Instalar dependências
+        run: uv sync --frozen
+
+      - name: pytest
+        run: uv run pytest -q -rs --junitxml=../pytest-${{ matrix.database }}.xml
+
+      - name: Publicar relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-${{ matrix.database }}
+          path: pytest-${{ matrix.database }}.xml
+          if-no-files-found: ignore

@@ -1,0 +1,23 @@
+# Segredos e configuração local
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Banco SQLite local
+*.db
+*.sqlite3
+
+# Editores e SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

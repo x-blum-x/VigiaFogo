@@ -1,0 +1,27 @@
+# Sobrescrita para rodar a suíte de testes contra um PostgreSQL próprio e descartável
+# (dados em memória), sem tocar no banco de desenvolvimento.
+# Uso:
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm api
+services:
+  db-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vigiafogo_test
+      POSTGRES_USER: vigiafogo
+      POSTGRES_PASSWORD: vigiafogo
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vigiafogo -d vigiafogo_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    command: ["pytest"]
+    ports: !reset []
+    environment:
+      DATABASE_URL: postgresql+psycopg://vigiafogo:vigiafogo@db-test:5432/vigiafogo_test
+    depends_on: !override
+      db-test:
+        condition: service_healthy
