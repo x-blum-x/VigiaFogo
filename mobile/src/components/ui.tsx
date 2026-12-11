@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -66,19 +67,20 @@ export function Header({ title, back = true, right }: { title: string; back?: bo
   );
 }
 
-/** Logotipo: câmera de vigilância sobre triângulo de alerta, nome bicolor e tagline. */
+const LOGO = require('../../assets/logo.png');
+
+/** Logotipo oficial (câmera, campo em chamas, nome e "Monitoramento rural"). */
 export function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
-  const big = size === 'lg';
+  const side = size === 'lg' ? 300 : 210;
   return (
-    <View style={styles.logo} accessibilityLabel="VigiaFogo – Monitoramento rural">
-      <View style={[styles.logoBadge, big && { width: 104, height: 104 }]}>
-        <MaterialCommunityIcons name="alert-outline" size={big ? 96 : 72} color={colors.primary} style={styles.logoTriangle} />
-        <MaterialCommunityIcons name="cctv" size={big ? 44 : 34} color={colors.text} style={styles.logoCamera} />
-      </View>
-      <Text style={[styles.logoText, big && { fontSize: 44 }]}>
-        Vigia<Text style={{ color: colors.primary }}>Fogo</Text>
-      </Text>
-      <Text style={styles.logoTagline}>— MONITORAMENTO RURAL —</Text>
+    <View style={styles.logo}>
+      <Image
+        source={LOGO}
+        style={{ width: side, height: side }}
+        resizeMode="contain"
+        accessibilityRole="image"
+        accessibilityLabel="VigiaFogo – Monitoramento rural"
+      />
     </View>
   );
 }
@@ -249,12 +251,7 @@ export const styles = StyleSheet.create({
   scrollContent: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
   headerTitle: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '700' },
-  logo: { alignItems: 'center', gap: 2 },
-  logoBadge: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center' },
-  logoTriangle: { position: 'absolute' },
-  logoCamera: { marginTop: 10 },
-  logoText: { color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: -0.5 },
-  logoTagline: { color: colors.textMuted, fontSize: 10, letterSpacing: 2.5, fontWeight: '600' },
+  logo: { alignItems: 'center' },
   button: {
     minHeight: 52,
     borderRadius: radius.lg,
